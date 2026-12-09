@@ -1,11 +1,10 @@
-<script>
-export default {
-  props: {
-    filters: { type: Array, required: true },
-    currentFilter: { type: String, required: true },
-  },
-  emits: ['change-filter'],
-}
+<script setup>
+defineProps({
+  filters: { type: Array, required: true },
+  currentFilter: { type: String, required: true },
+})
+
+const emit = defineEmits(['change-filter'])
 </script>
 
 <template>
@@ -15,7 +14,7 @@ export default {
       :key="filter.id"
       type="button"
       :aria-pressed="filter.id === currentFilter"
-      @click="$emit('change-filter', filter.id)"
+      @click="emit('change-filter', filter.id)"
     >
       {{ filter.title }}
     </button>

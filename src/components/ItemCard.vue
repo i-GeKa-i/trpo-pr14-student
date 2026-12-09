@@ -1,20 +1,15 @@
-<script>
+<script setup>
+import { computed } from 'vue'
 import { priorityTitles, statusTitles } from '../data/tasks.js'
 
-export default {
-  props: {
-    item: { type: Object, required: true },
-  },
-  emits: ['remove-task'],
-  computed: {
-    statusTitle() {
-      return statusTitles[this.item.status]
-    },
-    priorityTitle() {
-      return priorityTitles[this.item.priority]
-    },
-  },
-}
+const props = defineProps({
+  item: { type: Object, required: true },
+})
+
+const emit = defineEmits(['remove-task'])
+
+const statusTitle = computed(() => statusTitles[props.item.status])
+const priorityTitle = computed(() => priorityTitles[props.item.priority])
 </script>
 
 <template>
@@ -28,7 +23,7 @@ export default {
       type="button"
       class="remove-button"
       :aria-label="'Удалить задачу «' + item.title + '»'"
-      @click="$emit('remove-task', item.id)"
+      @click="emit('remove-task', item.id)"
     >
       Удалить
     </button>

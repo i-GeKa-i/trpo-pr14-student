@@ -1,39 +1,33 @@
-<script>
+<script setup>
+import { ref, useTemplateRef } from 'vue'
 import { priorityTitles, statusTitles } from '../data/tasks.js'
 
-export default {
-  emits: ['add-task'],
-  data() {
-    return {
-      title: '',
-      status: 'new',
-      priority: 2,
-      titleError: '',
-      statusTitles,
-      priorityTitles,
-    }
-  },
-  methods: {
-    submitTask() {
-      const title = this.title.trim()
+const emit = defineEmits(['add-task'])
+const titleInput = useTemplateRef('titleInput')
+const title = ref('')
+const status = ref('new')
+const priority = ref(2)
+const titleError = ref('')
 
-      if (!title) {
-        this.titleError = 'Введите название задачи.'
-        this.$refs.title.focus()
-        return
-      }
+function submitTask() {
+  const cleanTitle = title.value.trim()
 
-      this.$emit('add-task', { title, status: this.status, priority: this.priority })
-      this.title = ''
-      this.status = 'new'
-      this.priority = 2
-      this.titleError = ''
-      this.$refs.title.focus()
-    },
-    clearTitleError() {
-      this.titleError = ''
-    },
-  },
+  if (!cleanTitle) {
+    titleError.value = 'Введите название задачи.'
+    titleInput.value.focus()
+    return
+  }
+
+  emit('add-task', { title: cleanTitle, status: status.value, priority: priority.value })
+  title.value = ''
+  status.value = 'new'
+  priority.value = 2
+  clearTitleError()
+  titleInput.value.focus()
+}
+
+function clearTitleError() {
+  titleError.value = ''
 }
 </script>
 
@@ -45,7 +39,7 @@ export default {
         <label for="task-title">Название</label>
         <input
           id="task-title"
-          ref="title"
+          ref="titleInput"
           v-model="title"
           type="text"
           maxlength="100"
