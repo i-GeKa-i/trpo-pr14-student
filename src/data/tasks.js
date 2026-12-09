@@ -36,7 +36,8 @@ export async function fetchTasks(url) {
   const ids = new Set()
 
   return records.map((record) => {
-    const { id, title, active, status = active ? 'doing' : 'new', priority = 2 } = record ?? {}
+    const { id, title: providedTitle, active, status = active ? 'doing' : 'new', priority = 2 } = record ?? {}
+    const title = providedTitle ?? 'Без названия'
 
     if (
       !Number.isSafeInteger(id) ||

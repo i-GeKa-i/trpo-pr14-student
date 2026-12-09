@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import items from '../dataset/items.json' with { type: 'json' }
+import brokenItems from '../dataset/broken_items.json' with { type: 'json' }
 import edgeCases from '../dataset/edge_cases.json' with { type: 'json' }
 import { useItems } from '../src/composables/useItems.js'
 import { fetchTasks } from '../src/data/tasks.js'
@@ -73,4 +74,30 @@ test('обновляет отфильтрованный список и счёт
   assert.equal(list.visibleItems.value.length, 0)
   list.resetFilter()
   assert.equal(list.visibleCount.value, items.length)
+})
+
+test('B04 сохраняет записи из broken_items.json при пропущенном или null названии', async () => {
+  const list = useItems(dataUrl(brokenItems))
+  await list.loadItems()
+
+  assert.equal(list.error.value, '')
+  assert.equal(list.visibleCount.value, 3)
+  assert.deepEqual(list.items.value, [
+    { id: 1, title: 'OK', status: 'doing', priority: 2 },
+    { id: 2, title: 'Без названия', status: 'new', priority: 2 },
+    { id: 3, title: 'Без названия', status: 'doing', priority: 2 },
+  ])
+})
+
+test('значение по умолчанию для названия не скрывает остальные ошибки данных', async () => {
+  const task = brokenItems[1]
+
+  for (const input of [
+    [{ ...task, title: 37 }],
+    [{ ...task, id: -1 }],
+    [task, task],
+    [{ ...task, status: 'unknown' }],
+  ]) {
+    await assert.rejects(fetchTasks(dataUrl(input)), /некорректные данные/)
+  }
 })

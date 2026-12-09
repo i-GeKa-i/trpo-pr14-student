@@ -5,7 +5,11 @@ import ItemList from './components/ItemList.vue'
 import TaskForm from './components/TaskForm.vue'
 import { useItems } from './composables/useItems.js'
 import itemsUrl from '../dataset/items.json?url&no-inline'
+import brokenItemsUrl from '../dataset/broken_items.json?url&no-inline'
 import { filters, findScenario } from './data/tasks.js'
+
+const params = new URLSearchParams(window.location.search)
+const sourceUrl = params.get('dataset') === 'broken' ? brokenItemsUrl : itemsUrl
 
 const {
   items,
@@ -20,11 +24,10 @@ const {
   resetFilter,
   addTask,
   removeTask,
-} = useItems(itemsUrl)
+} = useItems(sourceUrl)
 
 onMounted(() => {
-  const name = new URLSearchParams(window.location.search).get('state')
-  loadItems(findScenario(name))
+  loadItems(findScenario(params.get('state')))
 })
 </script>
 
