@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import items from '../src/data/items.json' with { type: 'json' }
+import items from '../dataset/items.json' with { type: 'json' }
+import edgeCases from '../dataset/edge_cases.json' with { type: 'json' }
 import { useItems } from '../src/composables/useItems.js'
 import { fetchTasks } from '../src/data/tasks.js'
 
@@ -8,18 +9,44 @@ function dataUrl(tasks) {
   return 'data:application/json,' + encodeURIComponent(JSON.stringify(tasks))
 }
 
-test('загружает исходные задачи без изменений и принимает пустой массив', async () => {
-  assert.deepEqual(await fetchTasks(dataUrl(items)), items)
-  assert.deepEqual(await fetchTasks(dataUrl([])), [])
+test('переносит поле active в статус задачи и сохраняет формат работы № 12', async () => {
+  const tasks = await fetchTasks(dataUrl(items))
+  assert.deepEqual(tasks, items.map(({ id, title, active }) => ({
+    id,
+    title,
+    status: active ? 'doing' : 'new',
+    priority: 2,
+  })))
+
+  const original = { id: 21, title: 'Готовая задача', status: 'done', priority: 3 }
+  assert.deepEqual(await fetchTasks(dataUrl([original])), [original])
+})
+
+test('загружает пустой массив из edge_cases.json', async () => {
+  const { items } = edgeCases.find(({ case: name }) => name === 'empty_list')
+  const list = useItems(dataUrl(items))
+  await list.loadItems()
+  assert.equal(list.visibleCount.value, 0)
+  assert.equal(list.error.value, '')
+})
+
+test('подставляет значения по умолчанию для missing_optional из edge_cases.json', async () => {
+  const { items } = edgeCases.find(({ case: name }) => name === 'missing_optional')
+  const tasks = await fetchTasks(dataUrl(items))
+  assert.deepEqual(tasks, items.map(({ id, title }) => ({ id, title, status: 'new', priority: 2 })))
 })
 
 test('отклоняет повторяющийся id и задачи с некорректными полями', async () => {
   const task = items[0]
 
   for (const input of [
+    {},
+    [null],
     [task, task],
     [{ ...task, title: '  ' }],
+    [{ ...task, active: 'false' }],
     [{ ...task, status: ['doing'] }],
+    [{ ...task, status: null }],
     [{ ...task, priority: 4 }],
   ]) {
     await assert.rejects(fetchTasks(dataUrl(input)), /некорректные данные/)
@@ -36,14 +63,14 @@ test('обновляет отфильтрованный список и счёт
   assert.equal(anotherList.visibleCount.value, 0)
 
   list.changeFilter('doing')
-  assert.deepEqual(list.visibleItems.value, items.filter(({ status }) => status === 'doing'))
+  assert.deepEqual(list.visibleItems.value.map(({ id }) => id), items.filter(({ active }) => active).map(({ id }) => id))
 
   list.addTask({ title: 'Проверить сборку', status: 'done', priority: 1 })
   assert.equal(list.currentFilter.value, 'done')
   const added = list.visibleItems.value[0]
   assert.equal(added.title, 'Проверить сборку')
   list.removeTask(added.id)
-  assert.equal(list.visibleItems.value.some(({ id }) => id === added.id), false)
+  assert.equal(list.visibleItems.value.length, 0)
   list.resetFilter()
   assert.equal(list.visibleCount.value, items.length)
 })

@@ -14,6 +14,8 @@ export const priorityTitles = {
 
 export { filters }
 
+const invalidDataMessage = 'Файл задач содержит некорректные данные.'
+
 export function findScenario(name) {
   return uiStates.find(({ state }) => state === name)
 }
@@ -25,31 +27,33 @@ export async function fetchTasks(url) {
     throw new Error('Сервер вернул HTTP ' + response.status + '.')
   }
 
-  const tasks = await response.json()
-  const ids = new Set()
-  const isValid = Array.isArray(tasks) && tasks.every((task) => {
-    if (
-      !task ||
-      !Number.isSafeInteger(task.id) ||
-      task.id < 1 ||
-      ids.has(task.id) ||
-      typeof task.title !== 'string' ||
-      !task.title.trim() ||
-      typeof task.status !== 'string' ||
-      !Object.hasOwn(statusTitles, task.status) ||
-      !Number.isInteger(task.priority) ||
-      !Object.hasOwn(priorityTitles, task.priority)
-    ) {
-      return false
-    }
+  const records = await response.json()
 
-    ids.add(task.id)
-    return true
-  })
-
-  if (!isValid) {
-    throw new Error('Файл задач содержит некорректные данные.')
+  if (!Array.isArray(records)) {
+    throw new Error(invalidDataMessage)
   }
 
-  return tasks
+  const ids = new Set()
+
+  return records.map((record) => {
+    const { id, title, active, status = active ? 'doing' : 'new', priority = 2 } = record ?? {}
+
+    if (
+      !Number.isSafeInteger(id) ||
+      id < 1 ||
+      ids.has(id) ||
+      typeof title !== 'string' ||
+      !title.trim() ||
+      (active !== undefined && typeof active !== 'boolean') ||
+      typeof status !== 'string' ||
+      !Object.hasOwn(statusTitles, status) ||
+      !Number.isInteger(priority) ||
+      !Object.hasOwn(priorityTitles, priority)
+    ) {
+      throw new Error(invalidDataMessage)
+    }
+
+    ids.add(id)
+    return { id, title, status, priority }
+  })
 }

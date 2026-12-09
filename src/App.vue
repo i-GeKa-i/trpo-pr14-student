@@ -4,7 +4,7 @@ import FilterPanel from './components/FilterPanel.vue'
 import ItemList from './components/ItemList.vue'
 import TaskForm from './components/TaskForm.vue'
 import { useItems } from './composables/useItems.js'
-import itemsUrl from './data/items.json?url&no-inline'
+import itemsUrl from '../dataset/items.json?url&no-inline'
 import { filters, findScenario } from './data/tasks.js'
 
 const {
