@@ -101,3 +101,22 @@ test('значение по умолчанию для названия не ск
     await assert.rejects(fetchTasks(dataUrl(input)), /некорректные данные/)
   }
 })
+
+test('повторно использует выборку статуса и пересчитывает её при изменении задач', async () => {
+  const list = useItems(dataUrl(items))
+  await list.loadItems()
+  list.changeFilter('new')
+  const first = list.visibleItems.value
+  list.changeFilter('doing')
+  assert.notStrictEqual(list.visibleItems.value, first)
+  list.changeFilter('new')
+  assert.strictEqual(list.visibleItems.value, first)
+
+  list.addTask({ title: 'Проверить кэш', status: 'new', priority: 1 })
+  const updated = list.visibleItems.value
+  const created = updated[0]
+  assert.notStrictEqual(updated, first)
+  assert.equal(created.title, 'Проверить кэш')
+  list.removeTask(created.id)
+  assert.deepEqual(list.visibleItems.value, first)
+})

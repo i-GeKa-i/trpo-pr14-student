@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { allFilter, fetchTasks } from '../data/tasks.js'
+import { allFilter, fetchTasks, statusTitles } from '../data/tasks.js'
 
 export function useItems(itemsUrl) {
   const items = ref([])
@@ -9,10 +9,14 @@ export function useItems(itemsUrl) {
   let nextId = 1
 
   const filterIsActive = computed(() => currentFilter.value !== allFilter)
+  const itemsByStatus = new Map(Object.keys(statusTitles).map((status) => [
+    status,
+    computed(() => items.value.filter((item) => item.status === status)),
+  ]))
   const visibleItems = computed(() => {
     if (!filterIsActive.value) return items.value
 
-    return items.value.filter(({ status }) => status === currentFilter.value)
+    return itemsByStatus.get(currentFilter.value)?.value ?? []
   })
   const visibleCount = computed(() => visibleItems.value.length)
 
