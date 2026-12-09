@@ -1,68 +1,31 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import FilterPanel from './components/FilterPanel.vue'
 import ItemList from './components/ItemList.vue'
 import TaskForm from './components/TaskForm.vue'
+import { useItems } from './composables/useItems.js'
 import itemsUrl from './data/items.json?url&no-inline'
-import { allFilter, fetchTasks, filters, findScenario } from './data/tasks.js'
+import { filters, findScenario } from './data/tasks.js'
 
-const items = ref([])
-const currentFilter = ref(allFilter)
-const loading = ref(true)
-const error = ref('')
-let nextId = 1
-
-const visibleItems = computed(() => {
-  if (currentFilter.value === allFilter) return items.value
-
-  return items.value.filter(({ status }) => status === currentFilter.value)
-})
-
-const visibleCount = computed(() => visibleItems.value.length)
-const filterIsActive = computed(() => currentFilter.value !== allFilter)
+const {
+  items,
+  currentFilter,
+  loading,
+  error,
+  visibleItems,
+  visibleCount,
+  filterIsActive,
+  loadItems,
+  changeFilter,
+  resetFilter,
+  addTask,
+  removeTask,
+} = useItems(itemsUrl)
 
 onMounted(() => {
   const name = new URLSearchParams(window.location.search).get('state')
   loadItems(findScenario(name))
 })
-
-async function loadItems(scenario) {
-  loading.value = true
-  error.value = ''
-
-  if (scenario?.state === 'loading') return
-
-  try {
-    if (scenario?.state === 'error') throw new Error(scenario.message)
-
-    items.value = scenario?.state === 'empty' ? [] : await fetchTasks(itemsUrl)
-  } catch (cause) {
-    error.value = cause.message || 'Попробуйте загрузить данные ещё раз.'
-  } finally {
-    loading.value = false
-  }
-}
-
-function changeFilter(filter) {
-  currentFilter.value = filter
-}
-
-function resetFilter() {
-  changeFilter(allFilter)
-}
-
-function addTask(task) {
-  items.value.unshift({ ...task, id: 'added-' + nextId })
-  nextId += 1
-
-  if (filterIsActive.value && currentFilter.value !== task.status) {
-    changeFilter(task.status)
-  }
-}
-
-function removeTask(id) {
-  items.value = items.value.filter((item) => item.id !== id)
-}
 </script>
 
 <template>
