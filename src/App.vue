@@ -1,74 +1,67 @@
-<script>
+<script setup>
+import { computed, onMounted, ref } from 'vue'
 import FilterPanel from './components/FilterPanel.vue'
 import ItemList from './components/ItemList.vue'
 import TaskForm from './components/TaskForm.vue'
 import itemsUrl from './data/items.json?url&no-inline'
 import { allFilter, fetchTasks, filters, findScenario } from './data/tasks.js'
 
-export default {
-  components: { FilterPanel, ItemList, TaskForm },
-  data() {
-    return {
-      items: [],
-      filters,
-      currentFilter: allFilter,
-      loading: true,
-      error: '',
-      nextId: 1,
-    }
-  },
-  computed: {
-    visibleItems() {
-      if (this.currentFilter === allFilter) return this.items
+const items = ref([])
+const currentFilter = ref(allFilter)
+const loading = ref(true)
+const error = ref('')
+let nextId = 1
 
-      return this.items.filter(({ status }) => status === this.currentFilter)
-    },
-    visibleCount() {
-      return this.visibleItems.length
-    },
-    filterIsActive() {
-      return this.currentFilter !== allFilter
-    },
-  },
-  mounted() {
-    const name = new URLSearchParams(window.location.search).get('state')
-    this.loadItems(findScenario(name))
-  },
-  methods: {
-    async loadItems(scenario) {
-      this.loading = true
-      this.error = ''
+const visibleItems = computed(() => {
+  if (currentFilter.value === allFilter) return items.value
 
-      if (scenario?.state === 'loading') return
+  return items.value.filter(({ status }) => status === currentFilter.value)
+})
 
-      try {
-        if (scenario?.state === 'error') throw new Error(scenario.message)
+const visibleCount = computed(() => visibleItems.value.length)
+const filterIsActive = computed(() => currentFilter.value !== allFilter)
 
-        this.items = scenario?.state === 'empty' ? [] : await fetchTasks(itemsUrl)
-      } catch (error) {
-        this.error = error.message || 'Попробуйте загрузить данные ещё раз.'
-      } finally {
-        this.loading = false
-      }
-    },
-    changeFilter(filter) {
-      this.currentFilter = filter
-    },
-    resetFilter() {
-      this.changeFilter(allFilter)
-    },
-    addTask(task) {
-      this.items.unshift({ ...task, id: 'added-' + this.nextId })
-      this.nextId += 1
+onMounted(() => {
+  const name = new URLSearchParams(window.location.search).get('state')
+  loadItems(findScenario(name))
+})
 
-      if (this.filterIsActive && this.currentFilter !== task.status) {
-        this.changeFilter(task.status)
-      }
-    },
-    removeTask(id) {
-      this.items = this.items.filter((item) => item.id !== id)
-    },
-  },
+async function loadItems(scenario) {
+  loading.value = true
+  error.value = ''
+
+  if (scenario?.state === 'loading') return
+
+  try {
+    if (scenario?.state === 'error') throw new Error(scenario.message)
+
+    items.value = scenario?.state === 'empty' ? [] : await fetchTasks(itemsUrl)
+  } catch (cause) {
+    error.value = cause.message || 'Попробуйте загрузить данные ещё раз.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function changeFilter(filter) {
+  currentFilter.value = filter
+}
+
+function resetFilter() {
+  changeFilter(allFilter)
+}
+
+function addTask(task) {
+  items.value.unshift({ ...task, id: 'added-' + nextId })
+  nextId += 1
+
+  if (filterIsActive.value && currentFilter.value !== task.status) {
+    changeFilter(task.status)
+  }
+}
+
+function removeTask(id) {
+  items.value = items.value.filter((item) => item.id !== id)
 }
 </script>
 
